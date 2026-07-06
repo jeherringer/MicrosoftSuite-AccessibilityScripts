@@ -1,0 +1,63 @@
+' ============================================================
+' Code-behind for frmAuditPanel
+' Paste this into the form's code window (double-click the
+' ListBox in the designer to get there), replacing any stub code.
+'
+' This form is reusable infrastructure - every future audit
+' script in the toolkit calls AddFinding/SetTitle/ClearFindings
+' on this same panel rather than writing its own report doc.
+' ============================================================
+
+Option Explicit
+
+Public SourceDoc As Document
+
+' Adds one row to the findings list.
+'   col1     - short category/tag (e.g. "Skip H1->H3", "Empty H2")
+'   col2     - page number as text (e.g. "p4")
+'   col3     - snippet of the relevant text
+'   startPos - character start position of the paragraph (para.Range.Start),
+'              used to jump to it on double-click
+Public Sub AddFinding(ByVal col1 As String, ByVal col2 As String, _
+                      ByVal col3 As String, ByVal startPos As Long)
+    Dim idx As Long
+    lstFindings.AddItem col1
+    idx = lstFindings.ListCount - 1
+    lstFindings.List(idx, 1) = col2
+    lstFindings.List(idx, 2) = col3
+    lstFindings.ItemData(idx) = startPos
+End Sub
+
+Public Sub ClearFindings()
+    Do While lstFindings.ListCount > 0
+        lstFindings.RemoveItem 0
+    Loop
+End Sub
+
+Public Sub SetTitle(ByVal titleText As String)
+    lblTitle.Caption = titleText
+End Sub
+
+' Double-click a row to jump to that spot in the source document.
+Private Sub lstFindings_DblClick(ByVal Cancel As MSForms.ReturnBoolean)
+    Dim idx As Long
+    Dim startPos As Long
+    Dim navRange As Range
+
+    idx = lstFindings.ListIndex
+    If idx = -1 Then Exit Sub
+    If SourceDoc Is Nothing Then Exit Sub
+
+    startPos = lstFindings.ItemData(idx)
+
+    On Error Resume Next
+    SourceDoc.Windows(1).Activate
+    Set navRange = SourceDoc.Range(startPos, startPos)
+    navRange.Select
+    navRange.ScrollIntoView
+    On Error GoTo 0
+End Sub
+
+Private Sub btnClose_Click()
+    Unload Me
+End Sub
